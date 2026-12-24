@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Website status</title>
-<meta name="description" content="Is the website up? Its state now, and when it was down in the past 30 days.">
+<meta name="description" content="Are the website and its PLMlab address up? Their state now, and when they were down in the past 30 days.">
 <meta name="robots" content="noindex"><!-- not in Google, like every page of the website but its home page -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg stroke='%23fbbd1c' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M32 4v7M32 53v7M4 32h7M53 32h7M12.2 12.2l5 5M46.8 46.8l5 5M12.2 51.8l5-5M46.8 17.2l5-5'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='14' fill='%23fbbd1c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
@@ -40,10 +40,18 @@ a { color: var(--blue); text-decoration: underline var(--underline); text-underl
 a:hover { text-decoration-color: currentColor; }
 [hidden] { display: none !important; }
 
+/* The toggle between the two addresses */
+.switch { display: inline-flex; gap: 4px; margin-top: 22px; padding: 4px; border: 1px solid var(--frame); border-radius: 12px; }
+.switch button { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 7px 18px 7px 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-weight: 500; cursor: pointer; }
+.switch button:hover, .switch [aria-pressed=true] { color: var(--blue); }
+.switch [aria-pressed=true] { background: color-mix(in srgb, var(--blue) 10%, var(--bg)); }
+.switch svg { flex: none; width: 24px; height: 24px; }
+.switch + p { margin-top: 12px; }
+
 /* Now */
-.now { display: flex; align-items: center; gap: 24px; margin-top: 32px; padding: 24px 28px; border: 1px solid var(--frame); border-radius: 10px; }
+.now { display: flex; align-items: center; gap: 24px; margin-top: 18px; padding: 24px 28px; border: 1px solid var(--frame); border-radius: 10px; }
 .now svg { flex: none; width: 72px; height: 72px; }
-.state { font-size: 28px; }
+.state { font-size: 28px; text-wrap: balance; }
 .now p + p { margin-top: 6px; color: var(--muted); }
 
 /* Uptime */
@@ -79,6 +87,8 @@ summary { margin-top: 8px; color: var(--blue); cursor: pointer; }
   main { padding: 32px 18px 28px; }
   h1 { font-size: 34px; }
   h2 { margin-top: 40px; }
+  .switch { display: flex; }
+  .switch button { flex: auto; padding: 8px 6px; }
   .now { gap: 16px; padding: 18px; }
   .now svg { width: 52px; height: 52px; }
   .state { font-size: 23px; }
@@ -106,7 +116,11 @@ summary { margin-top: 8px; color: var(--blue); cursor: pointer; }
 <main>
   <header>
     <h1>Website status</h1>
-    <p><a href="https://iyadzekhnini.org/">iyadzekhnini.org</a></p>
+    <div class="switch" role="group" aria-label="Address">
+      <button type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#cloud"></use></svg>Website</button>
+      <button type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#cloud"></use></svg>PLMlab address</button>
+    </div>
+    <p><a id="address" href="https://iyadzekhnini.org/">iyadzekhnini.org</a></p>
   </header>
 
   <section class="now">
@@ -138,16 +152,28 @@ summary { margin-top: 8px; color: var(--blue); cursor: pointer; }
 </main>
 
 <script>
-const SITE = document.querySelector('header a').href; // the link at the top of the page
 const DATA = 'https://script.google.com/macros/s/AKfycbxRoAH_yVF9aBmPQQdlhveh_HunGCJBpA5HyWjTDyr9eGqqjOlAjLX_Cm9dLdUdC_9u7A/exec'; // the results of the checks, given by the Google script (check.js)
-const HOST = 'Cloudflare', OLD_HOST = 'PLM'; // who hosts the website, and who did until Dec 24, 2026
 
-// The downtimes from before the automatic checks, found in old records: they replace what the Google script says of that time
-const PAST = [
-  { from: '2026-11-27T15:01:00Z', to: '2026-11-27T15:06:00Z' },
-  { from: '2026-12-17T22:55:00Z', to: '2026-12-17T23:00:00Z' },
-  { from: '2026-12-17T23:31:00Z', to: '2026-12-17T23:41:00Z' },
+// The two addresses, in the order of the toggle. For each one:
+// "past", its downtimes from before the automatic checks, found in old records: they replace what the Google script says of that time;
+// "notes", what to say about a downtime instead of the automatic text, by the date and time of its beginning as the page shows them.
+const SITES = [
+  { name: 'website', url: 'https://iyadzekhnini.org/', past: [], notes: {} },
+  {
+    name: 'PLMlab address', // it only leads to the website since Dec 24, 2026
+    url: 'https://iyadzekhnini.pages.math.cnrs.fr/',
+    past: [
+      { from: '2026-12-17T22:55:00Z', to: '2026-12-17T23:00:00Z' },
+      { from: '2026-12-17T23:31:00Z', to: '2026-12-17T23:41:00Z' },
+    ],
+    notes: {
+      'Dec 17, 2026 at 23:55': 'The host (PLM) was down with almost all its sites. Noticed by hand before the automatic checks: it may have begun earlier, because its server already had trouble at 22:53.',
+      'Dec 18, 2026 at 00:31': 'The host (PLM) was down while its server restarted.',
+      'Dec 24, 2026 at 14:03': 'The host (PLM) was down too. Noticed by hand: it was last seen working at 05:30, so it may have begun earlier.',
+    },
+  },
 ];
+let shown = SITES[0]; // the address chosen with the toggle
 
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const LATE = HOUR; // without any check for that long, the last one says nothing about the present (GAP in check.js)
@@ -155,18 +181,18 @@ const $ = id => document.getElementById(id);
 
 // Dates and times, always in Paris
 const paris = (t, options) => new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', ...options }).format(t);
-const date = t => paris(t, { month: 'short', day: 'numeric' }); // Dec 17
+const date = t => paris(t, { month: 'short', day: 'numeric' }).replace(' ', '\u00a0'); // Dec 17, never cut at the end of a line
 const longDate = t => paris(t, { month: 'short', day: 'numeric', year: 'numeric' }); // Dec 17, 2026
 const time = t => paris(t, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); // 23:55
+const dateTime = t => `${date(t)} at\u00a0${time(t)}`; // Dec 17 at 23:55
 const key = t => { const [m, d, y] = paris(t, { year: 'numeric', month: '2-digit', day: '2-digit' }).split('/'); return `${y}-${m}-${d}`; }; // 2026-12-17
 const addDays = (k, n) => new Date(Date.parse(k) + n * DAY).toISOString().slice(0, 10);
 const midnight = k => [2, 1].map(h => Date.parse(k) - h * HOUR).find(t => key(t) === k); // Paris is 2 hours ahead of UTC in summer, 1 in winter
 
 function lasting(ms) {
   const m = Math.max(1, Math.round(ms / MIN)), h = Math.floor(m / 60);
-  if (m < 60) return `${m} min`;
-  if (h < 48) return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
-  return h % 24 ? `${Math.floor(h / 24)} days ${h % 24} h` : `${h / 24} days`;
+  const text = m < 60 ? `${m} min` : h < 48 ? `${h} h ${m % 60 ? `${m % 60} min` : ''}` : `${Math.floor(h / 24)} days ${h % 24 ? `${h % 24} h` : ''}`;
+  return text.trim().replaceAll(' ', '\u00a0'); // never cut at the end of a line
 }
 
 const severity = ms => Math.round(ms / MIN) < 60 ? 'short' : 'long'; // the color, for the bars and for the dates of the list
@@ -188,66 +214,74 @@ function element(tag, text = '', attributes = {}) {
   return e;
 }
 
-// Is the website reachable from here, right now? Only an image tells it from an error page.
-const reachable = () => new Promise(answer => {
+// Is an address reachable from here, right now? Only an image tells it from an error page.
+const reachable = url => new Promise(answer => {
   const image = new Image();
   image.onload = () => answer(true);
   image.onerror = () => answer(false);
   setTimeout(answer, 20e3, false);
-  image.src = `${SITE}favicon.ico?${Date.now()}`;
+  image.src = `${url}favicon.ico?${Date.now()}`;
 });
 
-function showNow(data, seen) {
+// The weather of an address: the symbol, the title, the text, and whether to send to the website instead (the PLMlab address is down, not the website)
+function weather(site) {
+  const { name, data, seen } = site;
   const now = Date.now(), late = !data || now - data.checked > LATE, down = !late && data.downs.find(p => p.open);
   const last = data ? `Last check ${ago(now - data.checked)}` : '';
+  const use = site !== SITES[0] && !seen && weather(SITES[0]).sky === 'sun';
   let sky, state, detail;
   if (late) {
-    [sky, state] = seen ? ['sun', 'The website is up'] : seen === false ? ['storm', 'The website seems down'] : ['cloud', 'Checking the website'];
+    [sky, state] = seen ? ['sun', `The ${name} is up`] : seen === false ? ['storm', `The ${name} seems down`] : ['cloud', `Checking the ${name}`];
     detail = seen ? 'Your browser can reach it. ' : seen === false ? 'Your browser cannot reach it. ' : '';
     detail += data ? `The automatic checks have stopped: the last one was ${ago(now - data.checked)}.` : data === null ? 'The automatic checks could not be loaded.' : 'Loading the automatic checks.';
   } else if (down) {
-    [sky, state] = seen ? ['cloud', 'The website may be back'] : ['storm', 'The website is down'];
-    detail = `Down since ${time(down.from)} (${lasting(now - down.from)}). ${last}.` + (seen ? ' Your browser can reach it now.' : '');
+    [sky, state] = seen ? ['cloud', `The ${name} may be back`] : ['storm', `The ${name} is down`];
+    detail = `Down since ${(key(down.from) === key(now) ? time : dateTime)(down.from)} (${lasting(now - down.from)}).` + (use ? '' : ` ${last}.`) + (seen ? ' Your browser can reach it now.' : '');
   } else {
-    [sky, state] = seen === false ? ['cloud', 'The website may be down'] : ['sun', 'The website is up'];
-    detail = `${last}: answered in ${data.seconds.toFixed(1)} s.` + (seen === false ? ' But your browser cannot reach it now.' : '');
+    [sky, state] = seen === false ? ['cloud', `The ${name} may be down`] : ['sun', `The ${name} is up`];
+    detail = `${last}: answered in ${data.seconds.toFixed(1)}\u00a0s.` + (seen === false ? ' But your browser cannot reach it now.' : '');
   }
-  $('sky').setAttribute('href', `#${sky}`);
-  $('state').textContent = state;
-  $('detail').textContent = detail;
+  return { sky, state, detail, use: use && sky === 'storm' };
 }
 
-// What to say about a downtime instead of the automatic text, by the date and time of its beginning as the page shows them
-const NOTES = {
-  'Nov 27, 2026 at 16:01': 'The home page was missing after an update of the website.',
-  'Dec 17, 2026 at 23:55': `The old website host (${OLD_HOST}) was down with almost all its sites. Noticed by hand before the automatic checks: it may have begun earlier, because its server already had trouble at 22:53.`,
-  'Dec 18, 2026 at 00:31': `The old website host (${OLD_HOST}) was down while its server restarted.`,
-};
+function showNow() {
+  document.querySelectorAll('.switch button').forEach((button, i) => {
+    const { sky, state, detail, use } = weather(SITES[i]);
+    button.querySelector('use').setAttribute('href', `#${sky}`);
+    button.title = state;
+    button.setAttribute('aria-pressed', SITES[i] === shown);
+    if (SITES[i] !== shown) return;
+    $('sky').setAttribute('href', `#${sky}`);
+    $('state').textContent = state;
+    $('detail').replaceChildren(detail, ...use ? [' Use\u00a0', element('a', 'iyadzekhnini.org', { href: SITES[0].url }), '.'] : []);
+  });
+}
 
 function why(p) {
-  const note = NOTES[`${longDate(p.from)} at ${time(p.from)}`];
+  const note = shown.notes[`${longDate(p.from)} at ${time(p.from)}`];
   if (note) return note;
   const what = { 'no answer': 'The server did not answer.', 'wrong page': 'The server showed another page.' }[p.why] || `The server answered with error ${p.why}.`;
-  return `${what} The ${p.by === HOST ? '' : 'old '}website host (${p.by}) was ${p.host ? 'down too' : 'up: the problem was only here'}.`;
+  return `${what} The host (${p.by}) was ${p.host ? 'down too' : 'up: the problem was only here'}.`;
 }
 
 function period(p) {
   const li = element('li', '', { id: `t${p.from}` }), length = lasting(p.to - p.from);
-  const at = key(p.from) === key(p.to) ? time : t => `${date(t)} at ${time(t)}`; // 14:05, or Dec 17 at 23:55 when it ends on another day
+  const at = key(p.from) === key(p.to) ? time : dateTime; // 14:05, or Dec 17 at 23:55 when it ends on another day
   li.append(
     element('time', longDate(p.from), { datetime: new Date(p.from).toISOString(), class: severity(p.to - p.from) }),
-    element('p', p.open ? `Down for ${length} so far, since ${at(p.from)}.` : `Down for ${length}, from ${at(p.from)} to ${at(p.to)}.${p.onoff ? ' The website came back briefly in between.' : ''}`),
+    element('p', p.open ? `Down for ${length} so far, since ${at(p.from)}.` : `Down for ${length}, from ${at(p.from)} to ${at(p.to)}.${p.onoff ? ` The ${shown.name} came back briefly in between.` : ''}`),
     element('p', why(p)),
   );
   return li;
 }
 
-function showHistory({ since, until, downs, gaps }) {
+function showHistory() {
+  $('history').hidden = !shown.history;
+  if (!shown.history) return;
+  const { since, until, downs, gaps } = shown.history;
   const now = Date.now(), today = key(now), start = midnight(addDays(today, -29));
   const spans = downs.map(p => [p.from, p.to]);
   const known = (a, b) => between([[since, until]], a, b) - between(gaps, a, b);
-
-  $('history').hidden = false;
 
   $('rates').replaceChildren(...[['24 hours', now - DAY], ['7 days', now - 7 * DAY], ['30 days', now - 30 * DAY]].map(([label, from]) => {
     const all = known(from, now), down = between(spans, Math.max(from, since), until), tile = element('div'), value = element('dd');
@@ -284,23 +318,42 @@ function showHistory({ since, until, downs, gaps }) {
 async function load() {
   const answer = await fetch(DATA, { signal: AbortSignal.timeout(30e3) });
   if (!answer.ok) throw new Error(answer.status);
-  const raw = await answer.json(), checked = Date.parse(raw.checked), now = Date.now();
+  const raw = await answer.json();
+  return [raw, raw.plmlab]; // in the order of SITES
+}
+
+// The results of an address, ready to show
+function read(raw, past) {
+  const checked = Date.parse(raw.checked), now = Date.now();
   const until = now - checked > LATE ? checked : now; // what the last check saw still holds, unless the checks have stopped
-  const downs = [...PAST, ...raw.down.filter(p => p.from >= raw.since)].map(p => ({ ...p, from: Date.parse(p.from), to: p.to ? Date.parse(p.to) : until, open: !p.to }));
+  const downs = [...past, ...raw.down.filter(p => p.from >= raw.since)].map(p => ({ ...p, from: Date.parse(p.from), to: p.to ? Date.parse(p.to) : until, open: !p.to }));
   return { since: Date.parse(raw.since), checked, until, seconds: raw.seconds, downs, gaps: raw.gaps.map(g => g.map(Date.parse)) };
 }
 
-let data, seen; // the results of the checks (null when they cannot be loaded), and whether this browser reaches the website
-
+// Each address keeps: "data", the results of its checks (null when they cannot be loaded); "history", the last ones that could be loaded;
+// and "seen", whether this browser reaches it
 async function update() {
-  let ready = data === undefined; // the first time, the test of this browser shows before the results, which take about 2 seconds
-  const test = reachable().then(answer => { seen = answer; if (ready) showNow(data, seen); });
-  data = await load().catch(() => null);
+  let ready = shown.data === undefined; // the first time, the test of this browser shows before the results, which take about 2 seconds
+  const tests = SITES.map(site => reachable(site.url).then(answer => { site.seen = answer; if (ready) showNow(); }));
+  const results = await load().catch(() => []);
+  SITES.forEach((site, i) => {
+    site.data = results[i] ? read(results[i], site.past) : null;
+    site.history = site.data || site.history;
+  });
   ready = true;
-  showNow(data, seen);
-  if (data) showHistory(data);
-  await test;
+  showNow();
+  showHistory();
+  await Promise.all(tests);
 }
+
+document.querySelectorAll('.switch button').forEach((button, i) => button.addEventListener('click', () => {
+  shown = SITES[i];
+  $('address').href = shown.url;
+  $('address').textContent = new URL(shown.url).host;
+  $('day').textContent = '';
+  showNow();
+  showHistory();
+}));
 
 let running; // never two updates at the same time: an old answer could replace a newer one
 const refresh = () => running ??= update().finally(() => running = null);
