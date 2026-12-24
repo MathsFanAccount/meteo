@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website status</title>
+<meta name="description" content="Is the website up? Its state now, and when it was down in the past 30 days.">
+<meta name="robots" content="noindex"><!-- not in Google, like every page of the website but its home page -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg stroke='%23fbbd1c' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M32 4v7M32 53v7M4 32h7M53 32h7M12.2 12.2l5 5M46.8 46.8l5 5M12.2 51.8l5-5M46.8 17.2l5-5'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='14' fill='%23fbbd1c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* Colors and fonts of the website */
+:root {
+  color-scheme: light dark;
+  --bg: #fff;
+  --text: #1d1d1f;
+  --blue: #004d95;
+  --up: #2a9556;
+  --short: #f28c28;
+  --long: #bb2a2a;
+  --sun: #fbbd1c;
+  --cloud: #8b97a5;
+  --muted: color-mix(in srgb, var(--text) 73%, var(--bg));
+  --faint: color-mix(in srgb, var(--text) 59%, var(--bg));
+  --line: color-mix(in srgb, var(--text) 12%, var(--bg));
+  --frame: color-mix(in srgb, var(--text) 14%, var(--bg));
+  --underline: color-mix(in srgb, var(--blue) 26%, var(--bg));
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1c1c1d; --text: #e8e8e8; --blue: #5fa8e8; --up: #3bab6b; --short: #db8112; --long: #c93a3f; --cloud: #93a0ae; }
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 16px/1.6 "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 800px; margin: 0 auto; padding: 56px 24px 40px; }
+h1, h2, .state { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; line-height: 1.2; }
+h1 { font-size: 40px; }
+h2 { display: flex; align-items: center; gap: 16px; margin: 52px 0 20px; font-size: 24px; }
+h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+a { color: var(--blue); text-decoration: underline var(--underline); text-underline-offset: 4px; }
+a:hover { text-decoration-color: currentColor; }
+[hidden] { display: none !important; }
+
+/* Now */
+.now { display: flex; align-items: center; gap: 24px; margin-top: 32px; padding: 24px 28px; border: 1px solid var(--frame); border-radius: 10px; }
+.now svg { flex: none; width: 72px; height: 72px; }
+.state { font-size: 28px; }
+.now p + p { margin-top: 6px; color: var(--muted); }
+
+/* Uptime */
+.rates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+.rates dt { color: var(--muted); font-size: 15px; }
+.rates dd { font-size: 28px; font-weight: 600; line-height: 1.3; }
+.rates small { display: block; color: var(--faint); font-size: 14px; font-weight: 400; }
+.days { display: flex; gap: 4px; padding-bottom: 16px; }
+.days > * { position: relative; flex: 1; height: 44px; border-radius: 3px; background: var(--color); }
+.days > *::before { content: ""; position: absolute; inset: -6px -2px; } /* the whole column reacts to the pointer, gaps included */
+.days > :hover, .days > :focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.up { --color: var(--up); }
+.short { --color: var(--short); }
+.long { --color: var(--long); }
+.none { --color: var(--line); }
+/* A small lightning under the days with downtime, for those who cannot tell the colors apart */
+.days > a::after { content: ""; position: absolute; top: calc(100% + 4px); left: 50%; width: 8px; height: 12px; margin-left: -4px; background: var(--text); clip-path: polygon(60% 0, 5% 58%, 45% 58%, 30% 100%, 95% 38%, 55% 38%, 80% 0); }
+.scale { display: flex; justify-content: space-between; gap: 12px; color: var(--faint); font-size: 14px; }
+.scale output { color: var(--text); font-weight: 500; text-align: center; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 14px; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
+.legend li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 2px; background: var(--color); }
+.since { margin-top: 14px; color: var(--muted); font-size: 14px; }
+
+/* Downtime */
+.downs { margin-top: 20px; padding: 0; list-style: none; }
+.downs li { padding: 14px 0; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
+.downs time { display: block; color: var(--color); font-size: 14px; font-weight: 600; }
+.downs p + p { color: var(--muted); font-size: 15px; }
+.downs li:target { background: color-mix(in srgb, var(--blue) 6%, var(--bg)); box-shadow: 0 0 0 10px color-mix(in srgb, var(--blue) 6%, var(--bg)); border-color: transparent; border-radius: 1px; }
+summary { margin-top: 8px; color: var(--blue); cursor: pointer; }
+
+@media (max-width: 575px) {
+  main { padding: 32px 18px 28px; }
+  h1 { font-size: 34px; }
+  h2 { margin-top: 40px; }
+  .now { gap: 16px; padding: 18px; }
+  .now svg { width: 52px; height: 52px; }
+  .state { font-size: 23px; }
+  .rates { gap: 10px; }
+  .rates dd { font-size: 22px; }
+  .days { gap: 2px; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="sun" viewBox="0 0 64 64">
+    <path d="M32 4v7M32 53v7M4 32h7M53 32h7M12.2 12.2l5 5M46.8 46.8l5 5M12.2 51.8l5-5M46.8 17.2l5-5" stroke="var(--sun)" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="14" fill="var(--sun)"/>
+  </symbol>
+  <symbol id="cloud" viewBox="0 0 64 64">
+    <path d="M18 50a12 12 0 0 1-1.6-23.9A17 17 0 0 1 49 25.5 12.500 12.500 0 0 1 47.500 50z" fill="var(--cloud)"/>
+  </symbol>
+  <symbol id="storm" viewBox="0 0 64 64">
+    <path d="M18 42a12 12 0 0 1-1.6-23.9A17 17 0 0 1 49 17.500 12.500 12.500 0 0 1 47.500 42z" fill="var(--cloud)"/>
+    <path d="M35 32 23 48h8l-3 13 14-18h-8.500l4-11z" fill="var(--sun)" stroke="var(--bg)" stroke-width="3" paint-order="stroke" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<main>
+  <header>
+    <h1>Website status</h1>
+    <p><a href="https://iyadzekhnini.org/">iyadzekhnini.org</a></p>
+  </header>
+
+  <section class="now">
+    <svg aria-hidden="true"><use id="sky" href="#cloud"></use></svg>
+    <div>
+      <p class="state" id="state">Checking the website</p>
+      <p id="detail"><noscript>This page needs JavaScript.</noscript></p>
+    </div>
+  </section>
+
+  <div id="history" hidden>
+  <h2>Uptime</h2>
+  <dl class="rates" id="rates"></dl>
+  <div class="days" id="days"></div>
+  <div class="scale"><span id="first"></span><output id="day"></output><span>Today</span></div>
+  <ul class="legend">
+    <li class="up">No downtime</li>
+    <li class="short">Down for less than an hour</li>
+    <li class="long">Down for an hour or more</li>
+    <li class="none">Not checked</li>
+  </ul>
+  <p class="since" id="since" hidden></p>
+
+  <h2>Downtime</h2>
+  <p id="total"></p>
+  <ol class="downs" id="downs"></ol>
+  <details id="older" hidden><summary>Older</summary><ol class="downs"></ol></details>
+  </div>
+</main>
+
+<script>
+const SITE = document.querySelector('header a').href; // the link at the top of the page
+const DATA = 'https://script.google.com/macros/s/AKfycbxRoAH_yVF9aBmPQQdlhveh_HunGCJBpA5HyWjTDyr9eGqqjOlAjLX_Cm9dLdUdC_9u7A/exec'; // the results of the checks, given by the Google script (check.js)
+
+const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const LATE = HOUR; // without any check for that long, the last one says nothing about the present (GAP in check.js)
+const $ = id => document.getElementById(id);
+
+// Dates and times, always in Paris
+const paris = (t, options) => new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', ...options }).format(t);
+const date = t => paris(t, { month: 'short', day: 'numeric' }); // Dec 17
+const longDate = t => paris(t, { month: 'short', day: 'numeric', year: 'numeric' }); // Dec 17, 2026
+const time = t => paris(t, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); // 23:55
+const key = t => { const [m, d, y] = paris(t, { year: 'numeric', month: '2-digit', day: '2-digit' }).split('/'); return `${y}-${m}-${d}`; }; // 2026-12-17
+const addDays = (k, n) => new Date(Date.parse(k) + n * DAY).toISOString().slice(0, 10);
+const midnight = k => [2, 1].map(h => Date.parse(k) - h * HOUR).find(t => key(t) === k); // Paris is 2 hours ahead of UTC in summer, 1 in winter
+
+function lasting(ms) {
+  const m = Math.max(1, Math.round(ms / MIN)), h = Math.floor(m / 60);
+  if (m < 60) return `${m} min`;
+  if (h < 48) return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+  return h % 24 ? `${Math.floor(h / 24)} days ${h % 24} h` : `${h / 24} days`;
+}
+
+const severity = ms => Math.round(ms / MIN) < 60 ? 'short' : 'long'; // the color, for the bars and for the dates of the list
+
+function ago(ms) {
+  if (ms < 1.5 * MIN) return 'a minute ago';
+  if (ms < 90 * MIN) return `${Math.round(ms / MIN)} minutes ago`;
+  if (ms < 48 * HOUR) return `${Math.round(ms / HOUR)} hours ago`;
+  return `${Math.round(ms / DAY)} days ago`;
+}
+
+// Total length of the part of the spans that lies between a and b
+const between = (spans, a, b) => spans.reduce((sum, [x, y]) => sum + Math.max(0, Math.min(y, b) - Math.max(x, a)), 0);
+
+function element(tag, text = '', attributes = {}) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  for (const name in attributes) e.setAttribute(name, attributes[name]);
+  return e;
+}
+
+// Is the website reachable from here, right now? Only an image tells it from an error page.
+const reachable = () => new Promise(answer => {
+  const image = new Image();
+  image.onload = () => answer(true);
+  image.onerror = () => answer(false);
+  setTimeout(answer, 20e3, false);
+  image.src = `${SITE}favicon.ico?${Date.now()}`;
+});
+
+function showNow(data, seen) {
+  const now = Date.now(), late = !data || now - data.checked > LATE, down = !late && data.downs.find(p => p.open);
+  const last = data ? `Last check ${ago(now - data.checked)}` : '';
+  let sky, state, detail;
+  if (late) {
+    [sky, state] = seen ? ['sun', 'The website is up'] : seen === false ? ['storm', 'The website seems down'] : ['cloud', 'Checking the website'];
+    detail = seen ? 'Your browser can reach it. ' : seen === false ? 'Your browser cannot reach it. ' : '';
+    detail += data ? `The automatic checks have stopped: the last one was ${ago(now - data.checked)}.` : data === null ? 'The automatic checks could not be loaded.' : 'Loading the automatic checks.';
+  } else if (down) {
+    [sky, state] = seen ? ['cloud', 'The website may be back'] : ['storm', 'The website is down'];
+    detail = `Down since ${time(down.from)} (${lasting(now - down.from)}). ${last}.` + (seen ? ' Your browser can reach it now.' : '');
+  } else {
+    [sky, state] = seen === false ? ['cloud', 'The website may be down'] : ['sun', 'The website is up'];
+    detail = `${last}: answered in ${data.seconds.toFixed(1)} s.` + (seen === false ? ' But your browser cannot reach it now.' : '');
+  }
+  $('sky').setAttribute('href', `#${sky}`);
+  $('state').textContent = state;
+  $('detail').textContent = detail;
+}
+
+// What to say about a downtime instead of the automatic text, by the date and time of its beginning as the page shows them
+const NOTES = {
+  'Dec 17, 2026 at 23:55': 'The website host (PLM) was down with almost all its sites. Noticed by hand before the automatic checks: it may have begun earlier.',
+};
+
+function why(p) {
+  const note = NOTES[`${longDate(p.from)} at ${time(p.from)}`];
+  if (note) return note;
+  const what = { 'no answer': 'The server did not answer.', 'wrong page': 'The server showed another page.' }[p.why] || `The server answered with error ${p.why}.`;
+  return `${what} The website host (${p.by}) was ${p.host ? 'down too' : 'up: the problem was only here'}.`;
+}
+
+function period(p) {
+  const li = element('li', '', { id: `t${p.from}` }), length = lasting(p.to - p.from);
+  const at = key(p.from) === key(p.to) ? time : t => `${date(t)} at ${time(t)}`; // 14:05, or Dec 17 at 23:55 when it ends on another day
+  li.append(
+    element('time', longDate(p.from), { datetime: new Date(p.from).toISOString(), class: severity(p.to - p.from) }),
+    element('p', p.open ? `Down for ${length} so far, since ${at(p.from)}.` : `Down for ${length}, from ${at(p.from)} to ${at(p.to)}.${p.onoff ? ' The website came back briefly in between.' : ''}`),
+    element('p', why(p)),
+  );
+  return li;
+}
+
+function showHistory({ since, until, downs, gaps }) {
+  const now = Date.now(), today = key(now), start = midnight(addDays(today, -29));
+  const spans = downs.map(p => [p.from, p.to]);
+  const known = (a, b) => between([[since, until]], a, b) - between(gaps, a, b);
+
+  $('history').hidden = false;
+
+  $('rates').replaceChildren(...[['24 hours', now - DAY], ['7 days', now - 7 * DAY], ['30 days', now - 30 * DAY]].map(([label, from]) => {
+    const all = known(from, now), down = between(spans, Math.max(from, since), until), tile = element('div'), value = element('dd');
+    const about = [down && `${lasting(down)} down`, from < since ? `since ${date(since)}` : !down && 'no downtime'].filter(Boolean).join(', ');
+    // Rounded down, so that 100% always means no downtime at all
+    value.append(!all ? 'No check' : down ? `${(Math.floor(1e4 * (1 - down / all)) / 100).toFixed(2)}%` : '100%', element('small', about));
+    tile.append(element('dt', label), value);
+    return tile;
+  }));
+
+  $('days').replaceChildren(...Array.from({ length: 30 }, (_, i) => {
+    const day = addDays(today, i - 29), a = midnight(day), b = midnight(addDays(day, 1)), down = between(spans, a, b);
+    const state = down ? severity(down) : known(a, b) > 0 ? 'up' : 'none';
+    const text = `${date(a)}: ${down ? `down for ${lasting(down)}` : state === 'up' ? 'no downtime' : 'not checked'}`;
+    const last = downs.findLast(p => p.to > a && p.from < b);
+    const bar = down ? element('a', '', { class: state, href: `#t${last.from}`, 'aria-label': text }) : element('span', '', { class: state, 'aria-hidden': true });
+    for (const event of ['pointerenter', 'focus', 'click']) bar.addEventListener(event, () => $('day').textContent = text);
+    for (const event of ['pointerleave', 'blur']) bar.addEventListener(event, () => $('day').textContent = '');
+    return bar;
+  }));
+  $('first').textContent = date(start);
+  $('since').hidden = since <= start;
+  $('since').textContent = `The automatic checks began on ${longDate(since)}: the percentages only count the time since then.`;
+
+  const recent = downs.filter(p => p.to > start).reverse(), older = downs.filter(p => p.to <= start).reverse();
+  $('total').textContent = recent.length
+    ? `${recent.length === 1 ? 'Once' : `${recent.length} times`} in the past 30 days, ${lasting(between(spans, start, now))} in total.`
+    : 'None in the past 30 days.';
+  $('downs').replaceChildren(...recent.map(period));
+  $('older').hidden = !older.length;
+  $('older').lastElementChild.replaceChildren(...older.map(period));
+}
+
+async function load() {
+  const answer = await fetch(DATA, { signal: AbortSignal.timeout(30e3) });
+  if (!answer.ok) throw new Error(answer.status);
+  const raw = await answer.json(), checked = Date.parse(raw.checked), now = Date.now();
+  const until = now - checked > LATE ? checked : now; // what the last check saw still holds, unless the checks have stopped
+  const downs = raw.down.map(p => ({ ...p, from: Date.parse(p.from), to: p.to ? Date.parse(p.to) : until, open: !p.to }));
+  return { since: Date.parse(raw.since), checked, until, seconds: raw.seconds, downs, gaps: raw.gaps.map(g => g.map(Date.parse)) };
+}
+
+let data, seen; // the results of the checks (null when they cannot be loaded), and whether this browser reaches the website
+
+async function update() {
+  let ready = data === undefined; // the first time, the test of this browser shows before the results, which take about 2 seconds
+  const test = reachable().then(answer => { seen = answer; if (ready) showNow(data, seen); });
+  data = await load().catch(() => null);
+  ready = true;
+  showNow(data, seen);
+  if (data) showHistory(data);
+  await test;
+}
+
+let running; // never two updates at the same time: an old answer could replace a newer one
+const refresh = () => running ??= update().finally(() => running = null);
+
+refresh();
+setInterval(() => document.hidden || refresh(), 3 * MIN);
+document.addEventListener('visibilitychange', () => document.hidden || refresh());
+</script>
+</body>
+</html>
