@@ -140,6 +140,7 @@ summary { margin-top: 8px; color: var(--blue); cursor: pointer; }
 <script>
 const SITE = document.querySelector('header a').href; // the link at the top of the page
 const DATA = 'https://script.google.com/macros/s/AKfycbxRoAH_yVF9aBmPQQdlhveh_HunGCJBpA5HyWjTDyr9eGqqjOlAjLX_Cm9dLdUdC_9u7A/exec'; // the results of the checks, given by the Google script (check.js)
+const HOST = 'Cloudflare', OLD_HOST = 'PLM'; // who hosts the website, and who did until Dec 24, 2026
 
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const LATE = HOUR; // without any check for that long, the last one says nothing about the present (GAP in check.js)
@@ -211,14 +212,14 @@ function showNow(data, seen) {
 
 // What to say about a downtime instead of the automatic text, by the date and time of its beginning as the page shows them
 const NOTES = {
-  'Dec 17, 2026 at 23:55': 'The website host (PLM) was down with almost all its sites. Noticed by hand before the automatic checks: it may have begun earlier.',
+  'Dec 17, 2026 at 23:55': `The old website host (${OLD_HOST}) was down with almost all its sites. Noticed by hand before the automatic checks: it may have begun earlier.`,
 };
 
 function why(p) {
   const note = NOTES[`${longDate(p.from)} at ${time(p.from)}`];
   if (note) return note;
   const what = { 'no answer': 'The server did not answer.', 'wrong page': 'The server showed another page.' }[p.why] || `The server answered with error ${p.why}.`;
-  return `${what} The website host (${p.by}) was ${p.host ? 'down too' : 'up: the problem was only here'}.`;
+  return `${what} The ${p.by === HOST ? '' : 'old '}website host (${p.by}) was ${p.host ? 'down too' : 'up: the problem was only here'}.`;
 }
 
 function period(p) {
