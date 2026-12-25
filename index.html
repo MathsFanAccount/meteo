@@ -261,8 +261,8 @@ function showNow() {
 function why(p) {
   const note = shown.notes[`${longDate(p.from)} at ${time(p.from)}`];
   if (note) return note;
-  const what = { 'no answer': 'The server did not answer.', 'wrong page': 'The server showed another page.' }[p.why] || `The server answered with error ${p.why}.`;
-  return `${what} The host (${p.by}) was ${p.host ? 'down too' : 'up: the problem was only here'}.`;
+  // "was" for the host in any case: it is only checked at the beginning of a downtime
+  return p.host ? `The host (${p.by}) was down.` : `The ${shown.name} ${p.open ? 'is' : 'was'} down.`;
 }
 
 function period(p) {
