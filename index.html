@@ -228,7 +228,6 @@ function weather(site) {
   const { name, data, seen } = site;
   const now = Date.now(), late = !data || now - data.checked > LATE, down = !late && data.downs.find(p => p.open);
   const last = data ? `Last check ${ago(now - data.checked)}` : '';
-  const use = site !== SITES[0] && !seen && weather(SITES[0]).sky === 'sun';
   let sky, state, detail;
   if (late) {
     [sky, state] = seen ? ['sun', `The ${name} is up`] : seen === false ? ['storm', `The ${name} seems down`] : ['cloud', `Checking the ${name}`];
@@ -236,24 +235,24 @@ function weather(site) {
     detail += data ? `The automatic checks have stopped: the last one was ${ago(now - data.checked)}.` : data === null ? 'The automatic checks could not be loaded.' : 'Loading the automatic checks.';
   } else if (down) {
     [sky, state] = seen ? ['cloud', `The ${name} may be back`] : ['storm', `The ${name} is down`];
-    detail = `Down since ${(key(down.from) === key(now) ? time : dateTime)(down.from)} (${lasting(now - down.from)}).` + (use ? '' : ` ${last}.`) + (seen ? ' Your browser can reach it now.' : '');
+    detail = `Down since ${(key(down.from) === key(now) ? time : dateTime)(down.from)} (${lasting(now - down.from)}). ${last}.` + (seen ? ' Your browser can reach it now.' : '');
   } else {
     [sky, state] = seen === false ? ['cloud', `The ${name} may be down`] : ['sun', `The ${name} is up`];
     detail = `${last}: answered in ${data.seconds.toFixed(1)}\u00a0s.` + (seen === false ? ' But your browser cannot reach it now.' : '');
   }
-  return { sky, state, detail, use: use && sky === 'storm' };
+  return { sky, state, detail };
 }
 
 function showNow() {
   document.querySelectorAll('.switch button').forEach((button, i) => {
-    const { sky, state, detail, use } = weather(SITES[i]);
+    const { sky, state, detail } = weather(SITES[i]);
     button.querySelector('use').setAttribute('href', `#${sky}`);
     button.title = state;
     button.setAttribute('aria-pressed', SITES[i] === shown);
     if (SITES[i] !== shown) return;
     $('sky').setAttribute('href', `#${sky}`);
     $('state').textContent = state;
-    $('detail').replaceChildren(detail, ...use ? [' Use\u00a0', element('a', 'iyadzekhnini.org', { href: SITES[0].url }), '.'] : []);
+    $('detail').textContent = detail;
   });
 }
 
