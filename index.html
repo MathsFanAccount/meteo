@@ -7,8 +7,13 @@
 <meta name="description" content="Are the website and its PLMlab address up? Their state now, and when they were down in the past 30 days.">
 <meta name="robots" content="noindex"><!-- not in Google, like every page of the website but its home page -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg stroke='%23fbbd1c' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M32 4v7M32 53v7M4 32h7M53 32h7M12.2 12.2l5 5M46.8 46.8l5 5M12.2 51.8l5-5M46.8 17.2l5-5'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='14' fill='%23fbbd1c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<link rel="preload" href="fonts/meteo-sans.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
+<link rel="preload" href="fonts/meteo-serif.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
 <style>
+/* The fonts of the website, IBM Plex Sans and Source Serif 4, cut to what this page uses (fonts/LICENSES.txt) */
+@font-face { font-family: "Meteo Sans"; font-weight: 400 600; font-display: swap; src: url(fonts/meteo-sans.woff2) format("woff2"); }
+@font-face { font-family: "Meteo Serif"; font-weight: 600; font-display: swap; src: url(fonts/meteo-serif.woff2) format("woff2"); }
+
 /* Colors and fonts of the website */
 :root {
   color-scheme: light dark;
@@ -30,9 +35,9 @@
   :root { --bg: #1c1c1d; --text: #e8e8e8; --blue: #5fa8e8; --up: #3bab6b; --short: #db8112; --long: #c93a3f; --cloud: #93a0ae; }
 }
 * { box-sizing: border-box; margin: 0; }
-body { background: var(--bg); color: var(--text); font: 16px/1.6 "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; }
+body { background: var(--bg); color: var(--text); font: 16px/1.6 "Meteo Sans", "Helvetica Neue", Arial, sans-serif; }
 main { max-width: 800px; margin: 0 auto; padding: 56px 24px 40px; }
-h1, h2, .state { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; line-height: 1.2; }
+h1, h2, .state { font-family: "Meteo Serif", Georgia, serif; font-weight: 600; line-height: 1.2; }
 h1 { font-size: 40px; }
 h2 { display: flex; align-items: center; gap: 16px; margin: 52px 0 20px; font-size: 24px; }
 h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
