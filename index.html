@@ -155,13 +155,15 @@ summary { margin-top: 8px; color: var(--blue); cursor: pointer; }
 const DATA = 'https://script.google.com/macros/s/AKfycbxRoAH_yVF9aBmPQQdlhveh_HunGCJBpA5HyWjTDyr9eGqqjOlAjLX_Cm9dLdUdC_9u7A/exec'; // the results of the checks, given by the Google script (check.js)
 
 // The two addresses, in the order of the toggle. For each one:
+// "green", the first day to show in green: from then on, the days before the automatic checks count as up, except the downtimes in "past";
 // "past", its downtimes from before the automatic checks, found in old records: they replace what the Google script says of that time;
 // "notes", what to say about a downtime instead of the automatic text, by the date and time of its beginning as the page shows them.
 const SITES = [
-  { name: 'website', url: 'https://iyadzekhnini.org/', past: [], notes: {} },
+  { name: 'website', url: 'https://iyadzekhnini.org/', green: '2026-12-23', past: [], notes: {} },
   {
     name: 'PLMlab address', // it only leads to the website since Dec 24, 2026
     url: 'https://iyadzekhnini.pages.math.cnrs.fr/',
+    green: '2026-12-03',
     past: [
       { from: '2026-12-17T22:55:00Z', to: '2026-12-17T22:58:00Z' },
       { from: '2026-12-17T23:31:00Z', to: '2026-12-17T23:41:00Z' },
@@ -235,7 +237,7 @@ function weather(site) {
     detail += data ? `The automatic checks have stopped: the last one was ${ago(now - data.checked)}.` : data === null ? 'The automatic checks could not be loaded.' : 'Loading the automatic checks.';
   } else if (down) {
     [sky, state] = seen ? ['cloud', `The ${name} may be back`] : ['storm', `The ${name} is down`];
-    detail = `Down since ${(key(down.from) === key(now) ? time : dateTime)(down.from)} (${lasting(now - down.from)}). ${last}.` + (seen ? ' Your browser can reach it now.' : '');
+    detail = `Down for ${lasting(now - down.from)}, since ${(key(down.from) === key(now) ? time : dateTime)(down.from)}. ${last}.` + (seen ? ' Your browser can reach it now.' : '');
   } else {
     [sky, state] = seen === false ? ['cloud', `The ${name} may be down`] : ['sun', `The ${name} is up`];
     detail = `${last}: answered in ${data.seconds.toFixed(1)}\u00a0s.` + (seen === false ? ' But your browser cannot reach it now.' : '');
@@ -293,8 +295,9 @@ function showHistory() {
 
   $('days').replaceChildren(...Array.from({ length: 30 }, (_, i) => {
     const day = addDays(today, i - 29), a = midnight(day), b = midnight(addDays(day, 1)), down = between(spans, a, b);
-    const state = down ? severity(down) : known(a, b) > 0 ? 'up' : 'none';
-    const text = `${date(a)}: ${down ? `down for ${lasting(down)}` : state === 'up' ? 'no downtime' : 'not checked'}`;
+    const checked = known(a, b) > 0, before = a < since && day >= shown.green; // before: the automatic checks had not begun yet, and no downtime is known
+    const state = down ? severity(down) : checked || before ? 'up' : 'none';
+    const text = `${date(a)}: ${down ? `down for ${lasting(down)}` : checked ? 'no downtime' : before ? 'no known downtime' : 'not checked'}`;
     const last = downs.findLast(p => p.to > a && p.from < b);
     const bar = down ? element('a', '', { class: state, href: `#t${last.from}`, 'aria-label': text }) : element('span', '', { class: state, 'aria-hidden': true });
     for (const event of ['pointerenter', 'focus', 'click']) bar.addEventListener(event, () => $('day').textContent = text);
