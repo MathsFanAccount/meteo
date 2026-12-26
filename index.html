@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- What this page may do: run its own script, recognized by its fingerprint (sha256-...), and contact these addresses, nothing else.
 After a change in that script, at the end of the page, its new fingerprint must be written here (README.md): browsers refuse to run it otherwise. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Qu+N/uwluiCtX6eTbd0SZFLKmfW6jb+KbM19w22Sg9Y=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src data: https://iyadzekhnini.org https://iyadzekhnini.pages.math.cnrs.fr; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XA+8J1yuL/EjIfe9i6vaOd2Ly4ZpQjw4qHH3VY5YgvM=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src data: https://iyadzekhnini.org https://iyadzekhnini.pages.math.cnrs.fr; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <title>Website status</title>
 <meta name="description" content="Are the website and its PLMlab address up? Their state now, and when they were down in the past 30 days.">
 <meta name="robots" content="noindex"><!-- not in Google, like every page of the website but its home page -->
@@ -84,6 +84,8 @@ a:hover { text-decoration-color: currentColor; }
 .short { --color: var(--short); }
 .long { --color: var(--long); }
 .none { --color: var(--line); }
+.days, .legend li::before { forced-color-adjust: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; } /* the colors also show on paper and with the high contrast of Windows */
+@media (forced-colors: active) { .switch [aria-pressed=true] { outline: 2px solid; } }
 /* A small lightning under the days with downtime, for those who cannot tell the colors apart */
 .days > a::after { content: ""; position: absolute; top: calc(100% + 4px); left: 50%; width: 8px; height: 12px; margin-left: -4px; background: var(--text); clip-path: polygon(60% 0, 5% 58%, 45% 58%, 30% 100%, 95% 38%, 55% 38%, 80% 0); }
 .scale { display: flex; justify-content: space-between; gap: 12px; color: var(--faint); font-size: 14px; }
@@ -147,7 +149,7 @@ summary { margin-top: 8px; color: var(--blue); cursor: pointer; }
   <section class="now">
     <svg aria-hidden="true"><use id="sky" href="#cloud"></use></svg>
     <div>
-      <p class="state" id="state">Checking the website</p>
+      <p class="state" id="state" role="status">Checking the website</p>
       <p id="detail"><noscript>This page needs JavaScript.</noscript></p>
     </div>
   </section>
@@ -156,7 +158,7 @@ summary { margin-top: 8px; color: var(--blue); cursor: pointer; }
   <h2><span>Uptime</span></h2>
   <dl class="rates" id="rates"></dl>
   <div class="days" id="days"></div>
-  <div class="scale"><span id="first"></span><output id="day"></output><span>Today</span></div>
+  <div class="scale"><span id="first"></span><output id="day" aria-live="off"></output><span>Today</span></div>
   <ul class="legend">
     <li class="up">No downtime</li>
     <li class="short">Down for less than an hour</li>
@@ -170,6 +172,7 @@ summary { margin-top: 8px; color: var(--blue); cursor: pointer; }
   <ol class="downs" id="downs"></ol>
   <details id="older" hidden><summary>Older</summary><ol class="downs"></ol></details>
   </div>
+  <p class="since">Published by Iyad Zekhnini. Hosted by GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA.</p>
 </main>
 
 <!--
@@ -261,14 +264,15 @@ const reachable = url => new Promise(answer => {
   image.src = `${url}favicon.ico?${Date.now()}`;
 });
 
-// The weather of an address: the symbol, the title, the text, and whether to send to the website instead (the PLMlab address is down, not the website)
+// The weather of an address: the symbol, the title and the text
 function weather(site) {
-  const { name, data, seen } = site;
+  const { name, data } = site;
+  const seen = site === SITES[1] && !SITES[0].seen ? undefined : site.seen; // the PLMlab address leads to the website: without it, this browser cannot tell
   const now = Date.now(), late = !data || now - data.checked > LATE, down = !late && data.downs.find(p => p.open);
   const last = data ? `Last check ${ago(now - data.checked)}` : '';
   let sky, state, detail;
   if (late) {
-    [sky, state] = seen ? ['sun', `The ${name} is up`] : seen === false ? ['storm', `The ${name} seems down`] : ['cloud', `Checking the ${name}`];
+    [sky, state] = seen ? ['sun', `The ${name} is up`] : seen === false && data ? ['storm', `The ${name} seems down`] : ['cloud', `Checking the ${name}`];
     detail = seen ? 'Your browser can reach it. ' : seen === false ? 'Your browser cannot reach it. ' : '';
     detail += data ? `The automatic checks have stopped: the last one was ${ago(now - data.checked)}.` : 'The automatic checks could not be loaded.';
     if (data === undefined) detail = 'Loading the automatic checks.';
@@ -324,7 +328,7 @@ function showHistory() {
 
   $('rates').replaceChildren(...[['24 hours', now - DAY], ['7 days', now - 7 * DAY], ['30 days', now - 30 * DAY]].map(([label, from]) => {
     const all = known(from, now), down = between(spans, Math.max(from, since), until), tile = element('div'), value = element('dd');
-    const about = [down && `${lasting(down)} down`, from < since ? `since ${date(since)}` : !down && 'no downtime'].filter(Boolean).join(', ');
+    const about = [down && `${lasting(down)} down`, from < since ? `since ${date(since)}` : all && !down && 'no downtime'].filter(Boolean).join(', ');
     // Rounded down, so that 100% always means no downtime at all
     value.append(loading ? '' : !all ? 'No check' : down ? `${(Math.floor(1e4 * (1 - down / all)) / 100).toFixed(2)}%` : '100%', element('small', loading ? '' : about));
     tile.append(element('dt', label), value);
@@ -355,7 +359,7 @@ function showHistory() {
 }
 
 async function load() {
-  const answer = await fetch(DATA, { signal: AbortSignal.timeout(30e3) });
+  const answer = await fetch(DATA, { signal: AbortSignal.timeout?.(30e3) });
   if (!answer.ok) throw new Error(answer.status);
   const raw = await answer.json();
   return [raw, raw.plmlab]; // in the order of SITES
@@ -402,6 +406,7 @@ showHistory();
 refresh();
 setInterval(() => document.hidden || refresh(), 3 * MIN);
 document.addEventListener('visibilitychange', () => document.hidden || refresh());
+addEventListener('online', refresh); // the connection is back
 </script>
 </body>
 </html>
